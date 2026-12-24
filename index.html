@@ -64,6 +64,8 @@ main{flex:1}footer{border-top:1px solid var(--line);color:var(--soft);font-size:
 #gecit .kutla{position:absolute;left:50%;top:8%;transform:translateX(-50%);margin:0;color:#fff;font:700 clamp(44px,9vw,92px)/1 "Dancing Script",cursive;white-space:nowrap;opacity:0}#gecit .hed{position:absolute;top:44%;width:40px}#gecit .gec{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));min-height:46px;padding:8px 22px;border-radius:12px;border:2px solid #0a1a3a;background:#fff;color:#0a1a3a;font-weight:700}
 @media(max-width:600px){#gecit .ay{top:3%;right:9%}#gecit .kutla{top:15%}}
 #acilis{position:fixed;inset:0;z-index:60;background:#0d3b44;overflow:hidden}#acilis svg{display:block;width:100%;height:100%}#acilis text{text-anchor:middle;fill:#10262b;font-family:Gabarito,Figtree,sans-serif;font-weight:800}#acilis #ad{fill:#fff;font-family:"Dancing Script","Segoe Script",cursive;font-weight:700}#acilis .gec{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));min-height:46px;padding:8px 22px;border-radius:12px;border:2px solid #0a1a3a;background:#fff;color:#0a1a3a;font-weight:700}
+
+#acilis .gir{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}#acilis .gir p{margin:0 0 10px;color:#fff;font:800 clamp(30px,7vw,52px)/1.1 Gabarito,sans-serif}#acilis .gir button{min-width:210px;min-height:52px;padding:12px 24px;border-radius:26px;border:2px solid #fff;background:none;color:#fff;font-weight:700;font-size:18px}#acilis .gir .sesli{background:#f5c542;border-color:#f5c542;color:#12282e}
 </style>
 <header><a class="marka" href="#konular">Uluslararası Finans <span class="imza">by Çağrı Kabakcı</span></a><nav aria-label="Bölümler"><a href="#konular">Konular</a><a href="#denemeler">Denemeler</a><a href="#tekrar">Tekrar <i id="ysay"></i></a><a href="#formuller">Formüller</a></nav><button id="tema" type="button" aria-label="Yeni yıl temasını aç"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17M9 3.5l3 3 3-3M9 20.5l3-3 3 3"/></svg><span>Yeni yıl teması</span></button></header>
 <style>
@@ -1484,6 +1486,52 @@ if (oku() === 'yilbasi') uygula(true);
 }
 
 {
+// Açılış jingle'ı: özgün beste, kodla üretilir (150 vuruş/dk). Vuruşlar sahneye oturur: 0.9 mısır, 3.3 öğrenci, 10.1 gözlükte ders adı.
+const jingle = (c, t0) => {
+  const cik = c.createGain(), sik = c.createDynamicsCompressor(), hiz = c.sampleRate, bf = c.createBuffer(1, hiz * 2, hiz), g = bf.getChannelData(0); let r = 7; for (let i = 0; i < g.length; i++) { r = r * 16807 % 2147483647; g[i] = r / 1073741824 - 1 }
+  sik.threshold.value = -16; sik.ratio.value = 5; sik.attack.value = .004; sik.release.value = .16; cik.gain.value = .64; sik.connect(cik); cik.connect(c.destination);
+  const yan = c.createDelay(1), geri = c.createGain(), ys = c.createBiquadFilter(); yan.delayTime.value = .3; geri.gain.value = .36; ys.type = 'lowpass'; ys.frequency.value = 2600; yan.connect(ys); ys.connect(geri); geri.connect(yan); ys.connect(sik);
+  const hz = n => 440 * 2 ** ((n - 69) / 12);
+  const zarf = (t, a, s, v) => { const e = c.createGain(); e.gain.setValueAtTime(.0001, t); e.gain.exponentialRampToValueAtTime(v, t + a); e.gain.exponentialRampToValueAtTime(.0001, t + a + s); return e };
+  const osc = (tip, f, t, son, hedef, det = 0) => { const o = c.createOscillator(); o.type = tip; o.frequency.setValueAtTime(f, t); o.detune.value = det; o.connect(hedef); o.start(t); o.stop(son); return o };
+  const suz = (tip, f, q = 1) => { const x = c.createBiquadFilter(); x.type = tip; x.frequency.value = f; x.Q.value = q; return x };
+  const hisir = (t, s, x, v, a = .002) => { const n = c.createBufferSource(), e = zarf(t, a, s, v); n.buffer = bf; n.loop = true; n.connect(x); x.connect(e); e.connect(sik); n.start(t); n.stop(t + a + s + .05) };
+  const davul = (t, v = .9) => { v *= .6; const e = zarf(t, .003, .24, v), o = osc('sine', 150, t, t + .3, e); o.frequency.exponentialRampToValueAtTime(46, t + .09); e.connect(sik); hisir(t, .02, suz('highpass', 2500), v * .25) };
+  const alkis = t => hisir(t, .14, suz('bandpass', 1900, .8), .5);
+  const zil = (t, v) => hisir(t, .035, suz('highpass', 8000), v);
+  const bas = (n, t, v = .34) => { const x = suz('lowpass', 900, 7), e = zarf(t, .004, .11, v); x.frequency.setValueAtTime(1100, t); x.frequency.exponentialRampToValueAtTime(220, t + .1); osc('sawtooth', hz(n), t, t + .16, x, -6); osc('square', hz(n), t, t + .16, x, 6); x.connect(e); e.connect(sik) };
+  const nokta = (n, t, f, v) => { v *= 2.6; f *= 1.5; const x = suz('lowpass', f, 9), e = zarf(t, .003, .13, v); x.frequency.setValueAtTime(f, t); x.frequency.exponentialRampToValueAtTime(f * .35, t + .12); osc('sawtooth', hz(n), t, t + .2, x); x.connect(e); e.connect(sik); e.connect(yan) };
+  const vurgu = (notalar, t, s, v, f = 2400) => { v *= 1.35; const x = suz('lowpass', f, 1.2), e = zarf(t, .02, s, v); x.frequency.setValueAtTime(f, t); x.frequency.exponentialRampToValueAtTime(260, t + s); for (const n of notalar) for (const d of [-11, 9]) osc('sawtooth', hz(n), t, t + s + .1, x, d); x.connect(e); e.connect(sik); e.connect(yan) };
+  const gum = (t, v) => { v *= .7; const e = zarf(t, .004, 1.1, v), o = osc('sine', 110, t, t + 1.2, e); o.frequency.exponentialRampToValueAtTime(34, t + .5); e.connect(sik); hisir(t, .9, suz('lowpass', 700), v * .5) };
+  const kabar = (t, s, v) => { const x = suz('bandpass', 300, 1.4), n = c.createBufferSource(), e = c.createGain(); n.buffer = bf; n.loop = true; x.frequency.setValueAtTime(300, t); x.frequency.exponentialRampToValueAtTime(6500, t + s); e.gain.setValueAtTime(.0001, t); e.gain.exponentialRampToValueAtTime(v, t + s); e.gain.linearRampToValueAtTime(0, t + s + .02); n.connect(x); x.connect(e); e.connect(sik); n.start(t); n.stop(t + s + .05) };
+  const A = .1, B = t0 + .9, C = t0 + 3.3, F = t0 + 10.1;
+  kabar(t0, .88, .5); gum(B, .8); vurgu([42, 54, 57], B, 1.5, .11);
+  // öğretmen: gergin nabız
+  for (let i = 0; i < 24; i++) { const t = B + i * A; if (i % 4 === 0) davul(t, .8); if (i % 4) bas(i % 8 === 7 ? 33 : 30, t, .26); if (i % 4 === 2) zil(t, .16); if ([3, 6, 11, 14, 19, 22].includes(i)) nokta([66, 69, 73, 72, 69, 78][[3, 6, 11, 14, 19, 22].indexOf(i)], t, 1500, .1) }
+  kabar(C - .6, .6, .4);
+  // öğrenci: dört ölçü, giderek açılan arpej
+  const akor = [[30, [54, 57, 61, 66, 69]], [26, [54, 57, 62, 66, 69]], [35, [54, 59, 62, 66, 71]], [25, [53, 56, 61, 65, 68]]], sira = [0, 2, 1, 3, 4, 2, 3, 1, 0, 3, 2, 4, 1, 3, 4, 2];
+  gum(C, .7);
+  for (let i = 0; i < 64; i++) { const t = C + i * A, [k, n] = akor[i >> 4], y = i / 63, s = i % 16;
+    if (!s) vurgu([k + 12, n[1], n[2]], t, 1.35, .085, 1500 + 1800 * y); if (i % 4 === 0) davul(t, .85); if (i % 8 === 4) alkis(t); zil(t, i % 4 === 2 ? .2 : .06 + .05 * y);
+    if (i % 4) bas(k + (i % 8 === 6 ? 12 : 0), t, .3); nokta(n[sira[s]] + (i > 47 && i % 2 ? 24 : 12), t, 700 + 4200 * y * y, .085 + .035 * y); if (i > 55 && i % 2) alkis(t) }
+  kabar(C + 4.8, 1.98, .55);
+  // gözlükte ders adı: majör çözülüş
+  gum(F, 1); vurgu([42, 54, 58, 61, 66], F, 1.9, .13, 4200); [66, 70, 73, 78, 82].forEach((n, i) => nokta(n + 12, F + i * .1, 3600, .1));
+  return cik;
+};
+window.ufJingle = jingle;
+// Müzik önce ses kaydına (WAV) çevrilir, sonra sıradan bir oynatıcıyla çalınır: sessiz anahtarına ve geç açılan ses aygıtına dayanıklıdır
+window.ufKayit = async () => {
+  const S = 12.4, H = 44100, c = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, S * H, H); jingle(c, .05);
+  const b = await new Promise((ok, yok) => { c.oncomplete = e => ok(e.renderedBuffer); c.startRendering()?.catch?.(yok) }), x = b.getChannelData(0), v = new DataView(new ArrayBuffer(44 + x.length * 2)), y = (i, m) => [...m].forEach((h, k) => v.setUint8(i + k, h.charCodeAt(0)));
+  y(0, 'RIFF'); v.setUint32(4, 36 + x.length * 2, true); y(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, H, true); v.setUint32(28, H * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); y(36, 'data'); v.setUint32(40, x.length * 2, true);
+  for (let i = 0; i < x.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 32767, true);
+  return { b, url: URL.createObjectURL(new Blob([v], { type: 'audio/wav' })) };
+};
+}
+
+{
 // İlk giriş sahnesi: öğretmen aklını çeler, öğrenci sınava çalışmayı seçer. Cihaz başına bir kez oynar.
 const AN = 'uf-acilis', sakin = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const kis = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a))), yum = x => x * x * (3 - 2 * x), cik = x => 1 - (1 - x) ** 3, zip = x => x === 1 ? 1 : 1 - 2 ** (-9 * x) * Math.cos(x * 9), ara = (a, b, x) => a + (b - a) * x;
@@ -1516,14 +1564,14 @@ const SON = 11600;
 const acilis = () => {
   if (document.getElementById('acilis')) return;
   const o = document.createElement('div'); o.id = 'acilis'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Açılış sahnesi. Öğretmen sorar: Dizi mi, kahve mi? Öğrenci yanıtlar: Özür dilerim, şimdi değil. Uluslararası Finans sınavına çalışmam gerekiyor.');
-  o.innerHTML = SAHNE + '<button type="button" class="gec">Geç</button>'; document.body.append(o); document.documentElement.style.overflow = 'hidden';
+  o.innerHTML = SAHNE + '<div class="gir"><p>Uluslararası Finans</p><button type="button" class="sesli" disabled>Ses hazırlanıyor</button><button type="button" class="sessiz">Sessiz başlat</button></div><button type="button" class="gec">Geç</button>'; document.body.append(o); document.documentElement.style.overflow = 'hidden';
   const $ = i => o.querySelector('#' + i), sv = o.querySelector('svg'), d = (i, k, v) => $(i).setAttribute(k, v);
   const kare = t => {
     const A = innerWidth / innerHeight, bir = t < 3300, z = yum(kis(t, 7900, 9900)); $('s1').style.display = bir ? '' : 'none'; $('s2').style.display = bir ? 'none' : '';
     // kamera: sahnenin sığması gereken kutudan gözlük camına
     const g0 = Math.max(640, 950 * A), g1 = Math.max(76, 54 * A), g = g0 * (g1 / g0) ** z, k = z ? (1 - g / g0) / (1 - g1 / g0) : 0, cx = ara(0, 44, k), cy = ara(-62, -86, k), y = g / A; sv.setAttribute('viewBox', `${cx - g / 2} ${cy - y / 2} ${g} ${y}`);
     if (bir) {
-      d('ogt', 'transform', `translate(0 ${ara(700, 0, cik(kis(t, 100, 800)))})`); d('kolA', 'transform', `rotate(${ara(-80, 0, zip(kis(t, 900, 1700)))} -118 130)`); d('kolB', 'transform', `rotate(${ara(80, 0, zip(kis(t, 1500, 2300)))} 118 130)`);
+      d('ogt', 'transform', `translate(0 ${ara(1300, 0, cik(kis(t, 100, 800)))})`); d('kolA', 'transform', `rotate(${ara(-80, 0, zip(kis(t, 900, 1700)))} -118 130)`); d('kolB', 'transform', `rotate(${ara(80, 0, zip(kis(t, 1500, 2300)))} 118 130)`);
       d('ogb', 'transform', `rotate(${4 * Math.sin(kis(t, 900, 3100) * Math.PI * 2)} 0 40)`); d('b1', 'transform', `translate(0 -290) scale(${zip(kis(t, 700, 1200))}) translate(0 290)`); return;
     }
     const s = t - 3300, el = cik(kis(t, 5650, 6250)), vur = Math.sin(kis(t, 6250, 7050) * Math.PI * 4) * (t < 7050 ? 1 : 0), bak = yum(kis(t, 7150, 7550)), gul = yum(kis(t, 7250, 7800)), goz = Math.sin(kis(t, 8000, 8500) * Math.PI) > .25, cam = yum(kis(t, 9100, 9800)), nod = Math.sin(kis(t, 5900, 7000) * Math.PI);
@@ -1536,10 +1584,28 @@ const acilis = () => {
     d('kirp', 'opacity', goz ? 1 : 0); $('goz').style.clipPath = goz ? 'inset(0 0 0 50%)' : ''; d('cam', 'opacity', cam); d('ad', 'opacity', yum(kis(t, 9500, 10000)));
     $('iris').firstChild.setAttribute('r', ara(0, 160, cik(kis(t, 10100, 10700)))); d('cerceve', 'opacity', 1 - yum(kis(t, 10100, 10400)));
   };
-  let bas, bitti = 0; const kapat = () => { if (bitti) return; bitti = 1; removeEventListener('keydown', tus); document.documentElement.style.overflow = ''; o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, fill: 'forwards' }).finished.then(() => { o.remove(); document.querySelector('#m h1')?.focus({ preventScroll: true }) }) };
-  const tus = e => { if (e.key === 'Escape') kapat(); if (e.key === 'Tab') { e.preventDefault(); o.querySelector('.gec').focus() } }; addEventListener('keydown', tus); o.querySelector('.gec').onclick = kapat; o.querySelector('.gec').focus({ preventScroll: true });
-  const don = z => { if (bitti || o.dataset.dur) return; bas ??= z; const t = z - bas; kare(Math.min(t, SON)); t >= SON ? kapat() : requestAnimationFrame(don) };
-  o.kare = kare; kare(0); (document.fonts?.load ? Promise.race([Promise.all([document.fonts.load('700 40px "Dancing Script"', 'Uluslararası Finans'), document.fonts.load('800 40px Gabarito', 'Özür şı')]), new Promise(r => setTimeout(r, 1200))]) : Promise.resolve()).catch(() => {}).then(() => requestAnimationFrame(don));
+  let bas, bitti = 0, kayit, ses, sc, sk; ufKayit().then(k => { kayit = k; const h = o.querySelector('.sesli'); if (h) { h.disabled = false; h.textContent = 'Sesli başlat'; if (document.activeElement === document.body) h.focus({ preventScroll: true }) } }, () => o.querySelector('.sesli')?.remove());
+  const sus = () => { const a = performance.now(), v = ses?.volume, k = () => { const x = Math.min(1, (performance.now() - a) / 700); if (ses) ses.volume = v * (1 - x); if (sk) sk.gain.value = 1 - x; if (x < 1) return setTimeout(k, 30); ses?.pause(); sc?.close().catch(() => {}); if (kayit) URL.revokeObjectURL(kayit.url) }; k() };
+  const kapat = () => { if (bitti) return; bitti = 1; sus(); removeEventListener('keydown', tus); document.documentElement.style.overflow = ''; o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, fill: 'forwards' }).finished.then(() => { o.remove(); document.querySelector('#m h1')?.focus({ preventScroll: true }) }) };
+  const tus = e => { if (e.key === 'Escape') kapat(); if (e.key === 'Tab') { e.preventDefault(); const l = [...o.querySelectorAll('button')]; l[(l.indexOf(document.activeElement) + (e.shiftKey ? l.length - 1 : 1)) % l.length].focus() } }; addEventListener('keydown', tus); o.querySelector('.gec').onclick = kapat; o.querySelector('.sesli').focus({ preventScroll: true });
+  const don = z => { if (bitti || o.dataset.dur) return; bas ??= z; if (ses && !ses.paused && ses.currentTime > .1 && Math.abs(z - bas - ses.currentTime * 1000) > 120) bas = z - ses.currentTime * 1000; const t = z - bas; kare(Math.min(t, SON)); t >= SON ? kapat() : requestAnimationFrame(don) };
+  o.kare = kare; kare(0); const yazi = (document.fonts?.load ? Promise.race([Promise.all([document.fonts.load('700 40px "Dancing Script"', 'Uluslararası Finans'), document.fonts.load('800 40px Gabarito', 'Özür şı')]), new Promise(r => setTimeout(r, 1200))]) : Promise.resolve()).catch(() => {});
+  // tarayıcılar sesi ancak dokunuştan sonra açar; bu yüzden sahne düğmeyle başlar
+  const basla = async sesli => {
+    const gir = o.querySelector('.gir'); if (!gir) return;
+    let hazir;
+    if (sesli) {
+      const AC = window.AudioContext || window.webkitAudioContext; try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch (e) {}
+      // yedek yol da dokunuş anında açılmalı; oynatıcı çalışırsa kullanılmaz
+      try { sc = new AC(); sc.resume().catch(() => {}) } catch (e) {}
+      const yedek = () => { try { const n = sc.createBufferSource(); n.buffer = kayit.b; sk = sc.createGain(); n.connect(sk); sk.connect(sc.destination); n.start(0, bas ? Math.min(11.5, (performance.now() - bas) / 1000) : 0); sc.resume().catch(() => {}) } catch (e) {} };
+      ses = new Audio(kayit.url); hazir = ses.play().then(() => { sc?.close().catch(() => {}); sc = null }, () => { ses = null; bitti || yedek() });
+    }
+    gir.remove(); o.querySelector('.gec').focus({ preventScroll: true });
+    // ses gerçekten başlayana kadar beklenir (en çok 2,5 sn), böylece vuruşlar sahneye oturur
+    await Promise.race([Promise.all([yazi, hazir]), new Promise(r => setTimeout(r, 2500))]); if (!bitti) requestAnimationFrame(don);
+  };
+  o.querySelector('.sesli').onclick = () => basla(1); o.querySelector('.sessiz').onclick = () => basla(0);
 };
 let gordu = 1; try { gordu = localStorage.getItem(AN); localStorage.setItem(AN, '1') } catch (e) {}
 if (!gordu && !sakin) acilis();
